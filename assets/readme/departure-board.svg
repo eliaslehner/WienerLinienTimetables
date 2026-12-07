@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="306" viewBox="0 0 1200 306"
+     role="img" aria-labelledby="title description">
+  <title id="title">U1 last scheduled departure from Karlsplatz</title>
+  <desc id="description">Timetable example for 7 December 2026. The U1 towards Leopoldau departs at 00:30 Vienna time.</desc>
+
+  <rect width="1200" height="306" rx="18" fill="#241918"/>
+  <path d="M56 96h1088M56 268h1088M764 116v132" fill="none" stroke="#674b44" stroke-width="2"/>
+
+  <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <g fill="#e1c4b8" font-size="32" font-weight="650" letter-spacing="2">
+      <text x="56" y="68">TIMETABLE EXAMPLE</text>
+      <text x="1144" y="68" text-anchor="end">7 DEC 2026</text>
+    </g>
+
+    <g id="platform">
+      <rect x="56" y="121" width="100" height="82" rx="10" fill="#bc3039"/>
+      <text x="106" y="179" fill="#fff6e9" font-size="54" font-weight="750"
+            text-anchor="middle" letter-spacing="-2">U1</text>
+      <text x="188" y="181" fill="#fff4e8" font-size="79" font-weight="700" letter-spacing="-2">Karlsplatz</text>
+      <path d="M190 228h40m-12-12 12 12-12 12" fill="none" stroke="#ff8d83" stroke-width="3"
+            stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="250" y="242" fill="#fff4e8" font-size="47" font-weight="500">Leopoldau</text>
+    </g>
+
+    <g id="departure" text-anchor="end">
+      <text x="1144" y="145" fill="#e1c4b8" font-size="32" font-weight="650" letter-spacing="1">LAST DEPARTURE</text>
+      <text x="1147" y="244" fill="#ff8d83" font-size="112" font-weight="700" letter-spacing="-4">00:30</text>
+    </g>
+  </g>
+</svg>
