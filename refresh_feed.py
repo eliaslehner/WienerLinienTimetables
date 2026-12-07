@@ -12,7 +12,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-from build_last_departures import build_index, SOURCE, VIENNA, MAX_FEED_AGE_DAYS, midnight
+from build_last_departures import active_on, build_index, SOURCE, VIENNA, MAX_FEED_AGE_DAYS, midnight
 
 BASELINE_ROUTES = 3701
 METRO = {'U1', 'U2', 'U3', 'U4', 'U6'}
@@ -38,11 +38,18 @@ def archive_window(archive, now):
                 return []
             with feed.open(name) as stream:
                 return list(csv.DictReader(io.TextIOWrapper(stream, encoding='utf-8-sig', newline='')))
-        ends = [r['end_date'] for r in rows('calendar.txt')] + [r['date'] for r in rows('calendar_dates.txt')]
-        if not ends:
-            raise ValueError('No official calendar coverage')
-        end = dt.datetime.strptime(max(ends), '%Y%m%d').date() + dt.timedelta(days=1)
-        return publication_window(export, end, now)
+        calendars = {r['service_id']: r for r in rows('calendar.txt')}
+        exceptions = {(r['service_id'], r['date']): r['exception_type'] == '1'
+                      for r in rows('calendar_dates.txt')}
+    ends = [r['end_date'] for r in calendars.values()] + [date for _, date in exceptions]
+    if not ends:
+        raise ValueError('No official calendar coverage')
+    calendar_end = dt.datetime.strptime(max(ends), '%Y%m%d').date() + dt.timedelta(days=1)
+    start, end = publication_window(export, calendar_end, now)
+    services = calendars.keys() | {service for service, _ in exceptions}
+    if not any(active_on(service, start, calendars, exceptions) for service in services):
+        raise ValueError(f'Official GTFS has no active service on {start}; keep the published timetable')
+    return start, end
 
 
 def download(url, target):

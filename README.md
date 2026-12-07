@@ -46,7 +46,9 @@ A departure qualifies when it ends a service day and the timetable shows a break
 
 ## How the feed is refreshed
 
-GitHub Actions runs the refresh daily at **04:23 UTC**, on pushes to `main` and on manual request. Scheduled runs can start late. Before replacing the feed, the job checks the export date, calendar coverage and consistency of the route CSVs. It requires all five metro lines and at least 75% of the larger of the reference route count or the previous feed’s route count.
+GitHub Actions runs the refresh daily at **04:23 UTC**, on pushes to `main` and on manual request. Within 48 hours of expiry and after expiry, it also attempts a refresh at **00:23, 11:23, 17:23 and 23:23 Vienna time**. Scheduled runs can start late.
+
+Before replacing the feed, the job checks the export date, service for the current day in Vienna, calendar coverage and consistency of the route CSVs. It requires all five metro lines and at least 75% of the larger of the reference route count or the previous feed’s route count.
 
 If a refresh fails, clients can use the previous file up to its original `validUntil`. Check the [refresh runs](https://github.com/eliaslehner/WienerLinienTimetables/actions/workflows/refresh.yml) for failures and the feed’s `provenance` for the GTFS export date and input checksums.
 

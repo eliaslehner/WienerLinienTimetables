@@ -3,6 +3,8 @@ name: Refresh official timetable
 on:
   schedule:
     - cron: '23 4 * * *'
+    - cron: '23 0,11,17,23 * * *'
+      timezone: Europe/Vienna
   workflow_dispatch:
   push:
     branches: [main]
@@ -23,11 +25,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Check whether the published timetable is near expiry
+        id: expiry
+        if: github.event.schedule == '23 0,11,17,23 * * *'
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import time
+          from pathlib import Path
+
+          published = json.loads(Path('last-departures.json').read_text())
+          due = published['validUntil'] - time.time() <= 48 * 3600
+          print(f"refresh={'true' if due else 'false'}")
+          PY
       - name: Test calendar matching and publication safeguards
+        if: steps.expiry.outputs.refresh != 'false'
         run: python -m unittest discover -p 'test_*.py'
       - name: Compile current official timetable
+        if: steps.expiry.outputs.refresh != 'false'
         run: python refresh_feed.py
       - name: Publish validated replacement
+        if: steps.expiry.outputs.refresh != 'false'
         run: |
           git add last-departures.json
           if ! git diff --cached --quiet; then
