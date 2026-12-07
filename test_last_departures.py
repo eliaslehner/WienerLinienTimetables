@@ -116,6 +116,48 @@ class PlatformTests(unittest.TestCase):
         result, _ = match_platforms([('U1', '1', tuple(points))], [('U1', tuple(stops))], points, stops)
         self.assertEqual(result[('U1', '1', 'r5')], 'g5')
 
+    def test_isolated_bad_coordinate_does_not_discard_verified_neighbours(self):
+        stops = {f'g{i}': (48. + i * .01, 16.) for i in range(10)}
+        points = {f'r{i}': coords for i, coords in enumerate(stops.values())}
+        patterns = [('U2', '1', tuple(points))]
+        paths = [('U2', tuple(stops))]
+        for bad_coordinate in [(48.025, 16.), (0., 0.)]:
+            with self.subTest(bad_coordinate=bad_coordinate):
+                points['r2'] = bad_coordinate
+                result, rejected = match_platforms(patterns, paths, points, stops, metro_lines={'U2'})
+                self.assertEqual(result, {('U2', '1', f'r{i}'): f'g{i}'
+                                          for i in (0, 1, 3, 4, 5, 6, 7, 8, 9)})
+                self.assertEqual(rejected, {('U2', '1', 'r2')})
+
+    def test_long_metro_route_can_match_despite_several_small_displacements(self):
+        stops = {f'g{i}': (48. + i * .01, 16.) for i in range(10)}
+        points = {f'r{i}': coords for i, coords in enumerate(stops.values())}
+        for i in (2, 4, 6):
+            lat, lon = points[f'r{i}']
+            points[f'r{i}'] = (lat + .0005, lon)
+        result, rejected = match_platforms([('U1', '1', tuple(points))], [('U1', tuple(stops))],
+                                           points, stops, metro_lines={'U1'})
+        self.assertEqual(result, {('U1', '1', f'r{i}'): f'g{i}' for i in range(10)})
+        self.assertFalse(rejected)
+
+    def test_multiple_bad_coordinates_do_not_establish_a_route_match(self):
+        stops = {f'g{i}': (48. + i * .01, 16.) for i in range(10)}
+        points = {f'r{i}': coords for i, coords in enumerate(stops.values())}
+        points['r2'] = points['r7'] = (0., 0.)
+        result, _ = match_platforms([('U2', '1', tuple(points))], [('U2', tuple(stops))],
+                                    points, stops, metro_lines={'U2'})
+        self.assertFalse(result)
+
+    def test_competing_metro_fallback_paths_do_not_prove_a_route(self):
+        stops = {f'g{i}': (48. + i * .01, 16.) for i in range(10)}
+        points = {f'r{i}': coords for i, coords in enumerate(stops.values())}
+        points['r2'] = (0., 0.)
+        path = tuple(stops)
+        stops['other'] = stops['g5']
+        paths = [('U2', path), ('U2', path[:5] + ('other',) + path[6:])]
+        result, _ = match_platforms([('U2', '1', tuple(points))], paths, points, stops, metro_lines={'U2'})
+        self.assertFalse(result)
+
     def test_short_or_displaced_patterns_do_not_prove_identity(self):
         for points, paths in [({'r1': (0., 0.), 'r2': (0., 0.), 'r3': (0., 0.)}, self.paths),
                               (self.points, [('U4', ('g1', 'g2'))])]:

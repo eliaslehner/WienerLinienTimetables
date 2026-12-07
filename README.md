@@ -27,7 +27,9 @@ creates repository activity; GitHub can disable public scheduled workflows after
 60 days without repository activity, so prolonged failures require attention.
 
 Matching uses complete ordered routes, official line/operator identity and
-platform coordinates. Ambiguous identities are excluded. Weekly calendars,
+platform coordinates. For a long metro route, a unique match can retain verified
+platforms around an isolated bad coordinate. Platform pairs more than 150 metres
+apart and ambiguous identities are excluded. Weekly calendars,
 exception dates, services beyond 24:00, Vienna DST and adjacent service dates are
 resolved before publishing dated final departures. A final service requires a
 verified break of at least three hours. The fixed official catalogue describes

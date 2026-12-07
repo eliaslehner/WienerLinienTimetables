@@ -75,7 +75,21 @@ def distance(a, b):
                       lat2 - lat1) * 111_320
 
 
-def match_platforms(patterns, paths, points, stops):
+def accepts_displaced_metro_path(distances, close_count):
+    # A long route still needs many tightly matching anchors and close endpoints.
+    # Allow one bad interior coordinate only between two tightly matched stops.
+    length = len(distances)
+    if (length < 10 or close_count < math.ceil(2 * length / 3)
+            or sum(d <= 70 for d in distances) < math.ceil(.8 * length)
+            or max(distances[0], distances[-1]) > 70):
+        return False
+    outliers = [i for i, d in enumerate(distances) if d > 150]
+    if not outliers:
+        return True
+    return len(outliers) == 1 and max(distances[outliers[0] - 1], distances[outliers[0] + 1]) <= 35
+
+
+def match_platforms(patterns, paths, points, stops, metro_lines=()):
     """Join *complete ordered routes*, accepting only one GTFS identity per RBL.
 
     Nearby opposite platforms are not resolved by choosing the nearest point.
@@ -91,18 +105,24 @@ def match_platforms(patterns, paths, points, stops):
         keys = [(line, direction, rbl) for rbl in pattern]
         coords = [points.get(rbl) for rbl in pattern]
         found = []
+        fallback = []
+        rejected.update(keys)
         if len(pattern) >= 3 and all(coords) and max(distance(coords[0], c) for c in coords) >= 250:
             for path in candidates[line, len(pattern)]:
                 if all(s in stops for s in path):
                     distances = [distance(c, stops[s]) for c, s in zip(coords, path)]
                     # Different exports sometimes place a station at opposite ends
                     # of its platform. A whole route needs >=80% close anchors.
-                    if max(distances) <= 150 and sum(d <= 35 for d in distances) >= max(3, math.ceil(.8 * len(path))):
-                        found.append(path)
-        if not found:
-            rejected.update(keys)
-        for path in found:
-            for key, stop in zip(keys, path):
+                    close_count = sum(d <= 35 for d in distances)
+                    if max(distances) <= 150 and close_count >= max(3, math.ceil(.8 * len(path))):
+                        found.append(list(zip(keys, path)))
+                    elif line in metro_lines and accepts_displaced_metro_path(distances, close_count):
+                        fallback.append([(key, stop) for key, stop, d in zip(keys, path, distances) if d <= 150])
+        # A weaker path cannot override a strict match or resolve competing paths.
+        if not found and len(fallback) == 1:
+            found = fallback
+        for bindings in found:
+            for key, stop in bindings:
                 matches[key].add(stop)
     rejected.difference_update(matches)
     rejected.update(key for key, values in matches.items() if len(values) != 1)
@@ -214,7 +234,8 @@ def build_index(archive, catalogue, stops_csv, lines_csv, patterns_csv, valid_fr
                     continue
                 directions[key].add(trip['direction_id'])
                 times[key][trip['service_id']].add(value)
-    crosswalk, rejected = match_platforms(ogd_paths, paths, points, gtfs_stops)
+    metro_lines = {name for name, line in by_line.items() if line['MeansOfTransport'] == 'ptMetro'}
+    crosswalk, rejected = match_platforms(ogd_paths, paths, points, gtfs_stops, metro_lines)
     by_rbl = collections.defaultdict(list)
     for (line, direction, rbl), gtfs in crosswalk.items():
         by_rbl[line, rbl].append((direction, gtfs))
